@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Protocolos de prática</title>
+<meta name="claude:search" content="Gerador de protocolos de aula prática para professores de Medicina. A pessoa escolhe período, disciplina, dia da semana e data de início e pode dar instruções sobre datas e espaço; a página calcula as datas livres do calendário 2027/1, sugere espaço e materiais pelo inventário, marca o que precisa ser solicitado e baixa um Word. Formulário em faixa vermelha, calendário de datas e lista de protocolos editáveis.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171314);--ink:light-dark(#241a1b,#f3ebeb);--mut:light-dark(#6a5a5b,#b9a9aa);--red:light-dark(#c4161c,#8f1217);--line:light-dark(#dccfcf,#43373a);--field:light-dark(#fff,#241d1f);--soft:light-dark(#f6efee,#221b1d);--sol:light-dark(#a80f45,#ff9ab8);--solbg:light-dark(#fde3ea,#4a1728);--acc:light-dark(#c4161c,#ff8a8d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Montserrat,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.12;margin:0;font-weight:700}p{margin:0}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.in{max-width:1180px;margin:auto}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink)}
+textarea{resize:vertical}label{display:grid;gap:5px;font-size:14px;font-weight:600;align-content:start}
+button{min-height:44px;padding:9px 16px;border:1px solid var(--line);border-radius:6px;background:var(--field);cursor:pointer;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--red);color:#fff}header h1{font-size:clamp(30px,4.6vw,44px)}header p{margin-top:8px;max-width:62ch}
+form{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-top:22px}
+form>*{grid-column:span 3}form .w6{grid-column:span 6}form .w4{grid-column:span 4}form .w2{grid-column:span 2}form .w12{grid-column:1/-1}
+header :focus-visible{outline-color:#fff}.go{background:#fff;color:#a30f14;border:0;font-weight:700;padding-inline:26px}
+.acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+@media(max-width:760px){form>*,form .w4,form .w2{grid-column:span 6}form .w6{grid-column:1/-1}}
+</style>
+<header class="band"><div class="in">
+<h1>Protocolos de prática</h1>
+<p>Medicina, Cariacica, 2027/1. Informe a disciplina e receba um protocolo por data de aula, no modelo oficial.</p>
+<form id="f">
+<label>Período<select id="per"><option value="1">1º (calouros)</option><option value="3">3º</option><option value="5">5º</option><option value="6">6º</option></select></label>
+<label class="w6">Disciplina<select id="disc"></select></label>
+<label>Frequência<select id="freq"><option value="1">Toda semana</option><option value="2">A cada 15 dias</option></select></label>
+<label>Dia da semana<select id="dia"><option value="1">Segunda-feira</option><option value="2">Terça-feira</option><option value="3">Quarta-feira</option><option value="4">Quinta-feira</option><option value="5">Sexta-feira</option></select></label>
+<label>Início das aulas<input id="ini" type="date" min="2027-01-27" max="2027-06-17"></label>
+<label>Horário<input id="hora" placeholder="13h30 às 16h30"></label>
+<label>Docente<input id="doc" placeholder="Prof. Nome Completo"></label>
+<label class="w6">Alunos e grupos da turma<input id="alu" placeholder="60 alunos (2 grupos de 30)"></label>
+<label class="w6">Bancadas usadas ao mesmo tempo<input id="grp" type="number" min="1" max="40"></label>
+<div id="outra" class="w12" hidden style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))">
+<label>Nome da disciplina<input id="onome"></label><label>Espaço da aula<select id="oesp"></select></label>
+<label style="grid-column:1/-1">Conteúdos práticos, um por linha<textarea id="ocont" rows="4"></textarea></label></div>
+<label class="w6">Observação para os protocolos (opcional)<textarea id="obs" rows="4" placeholder="Este texto aparece em todos os protocolos da disciplina"></textarea></label>
+<label class="w6">Instruções de planejamento (não aparecem no protocolo)<textarea id="ins" rows="4" placeholder="Ex.: Quero todas as aulas na Enfermaria I, a equipe transporta os equipamentos. Não darei aula em 05/05."></textarea></label>
+<div class="w12 acts"><button class="go" id="gerar">Gerar protocolos</button><span id="msg" role="status"></span></div>
+</form></div></header>
+
+<style>
+#datas{background:var(--soft)}#datas h2,#sol h2{font-size:26px}
+.dias{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 8px;scroll-snap-type:x proximity}
+.dias>*{flex:0 0 138px;overflow:hidden;overflow-wrap:break-word;hyphens:auto;scroll-snap-align:start;border:1px solid var(--line);border-radius:6px;padding:9px 10px;background:var(--field);text-align:left;font-size:13px;line-height:1.3;min-height:88px;text-decoration:none;color:inherit;display:block}
+.dias b{display:block;font-size:20px}.dias .no{background:none;border-style:dashed;color:var(--mut)}.dias .no b{text-decoration:line-through;font-weight:500}
+.dias button{font-size:13px;font-weight:600}.sub{color:var(--mut);font-size:14px;margin-top:4px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.pri{background:var(--red);color:#fff;border-color:var(--red)}
+</style>
+<section class="band" id="datas"><div class="in"><div class="bar"><div><h2 id="tit"></h2><p class="sub" id="res"></p></div>
+<div class="acts"><button class="pri" id="baixar">Baixar Word</button></div></div>
+<div class="dias" id="dias" tabindex="0" aria-label="Datas do semestre"></div><p id="enten" style="margin-top:12px;max-width:80ch;font-size:15px" hidden></p><p id="aviso" class="sub" role="status"></p></div></section>
+
+<style>
+#lista{padding-top:20px}details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
+summary{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;padding:14px 0;cursor:pointer;align-items:center;list-style:none;min-height:56px}summary::-webkit-details-marker{display:none}
+summary b{font-size:18px}summary small{display:block;color:var(--mut);font-size:13.5px}
+.chip{font-size:13px;font-weight:600;padding:3px 9px;border-radius:4px;background:var(--soft);white-space:nowrap;align-self:center}.chip.sol{background:var(--solbg);color:var(--sol)}
+.ed{display:grid;gap:14px;padding:4px 0 22px 78px}.two{display:grid;gap:14px;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.it{display:grid;grid-template-columns:62px minmax(0,1fr) auto 44px;gap:10px;align-items:center;border-top:1px solid var(--line);padding:5px 0}.it input{padding:6px 8px}.it button{padding:0;border:0;background:none;font-size:20px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:8px}
+@media(max-width:700px){.ed{padding-left:0}.two{grid-template-columns:minmax(0,1fr)}summary{grid-template-columns:54px minmax(0,1fr)}summary .chip{grid-column:2;justify-self:start}.it{grid-template-columns:56px minmax(0,1fr) 44px}.it .chip{grid-column:2;grid-row:2;justify-self:start}.it button{grid-row:1;grid-column:3}}
+#sol{background:var(--solbg)}#sol ul{margin:14px 0 0;padding:0;list-style:none;columns:2 320px;column-gap:36px}#sol li{break-inside:avoid;padding:7px 0;border-top:1px solid color-mix(in srgb,var(--sol) 30%,transparent)}#sol small{display:block;font-size:13.5px}
+footer{font-size:14px;color:var(--mut)}footer p{max-width:75ch;margin-bottom:8px}
+</style>
+<main class="band" id="lista"><div class="in" id="prot"></div></main>
+<section class="band" id="sol"><div class="in"><div class="bar"><h2 id="solt"></h2><button id="copiar">Copiar lista</button></div><ul id="soll"></ul></div></section>
+<footer class="band"><div class="in">
+<p>Datas: calendário de Medicina 2027/1 e recepção dos calouros. Quantidades: inventário dos laboratórios 2027 e laminário de janeiro de 2027.</p>
+<p>A página não consulta a reserva dos laboratórios. Confirme a disponibilidade do espaço e revise cada protocolo antes de enviar.</p>
+<p>Práticas em ambulatório, hospital e UBS não aparecem na lista, porque não usam os laboratórios da faculdade.</p></div></footer>
+<datalist id="inv"></datalist>
+
+<script src="jszip.min.js"></script>
+<script type="module">
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CAMPOS=['per','disc','freq','dia','ini','hora','doc','alu','grp','onome','oesp','ocont','obs','ins'];
+let D,INV={},NOME={},sample=null,S={form:null,mat:{},off:[],on:[],pl:null,ins:null,sig:''},abrir={},rodando=null;
+const d0=s=>{const[a,m,d]=s.split('-').map(Number);return new Date(a,m-1,d)},iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,br=s=>s.split('-').reverse().join('/'),dm=s=>br(s).slice(0,5);
+
+/* ---------- calendário: regra fixa, sem IA ---------- */
+function bloqueio(s,p){const e=(a,b)=>s>=a&&s<=b;
+ if(p!=1&&s<'2027-02-01')return'Antes do início';
+ if(e('2027-02-06','2027-02-10'))return'Carnaval';
+ if(p==1&&s<='2027-02-12')return'Recepção dos calouros';
+ if(e('2027-03-26','2027-03-28'))return'Sexta-feira Santa';
+ if(s=='2027-04-05')return'N. Sra. da Penha';
+ if(e(p<=4?'2027-04-06':'2027-04-08','2027-04-14'))return'Semana de provas';
+ if(s=='2027-04-21')return'Tiradentes';
+ if(s=='2027-05-12')return'Teste de Progresso';
+ if(s=='2027-05-27')return'Corpus Christi';
+ return''}
+const FIM='2027-06-17';
+function calendario(f){const r=[];let d=d0(f.ini);while(d.getDay()!=+f.dia)d.setDate(d.getDate()+1);
+ for(;iso(d)<=FIM;d.setDate(d.getDate()+7*f.freq)){const s=iso(d);let m=bloqueio(s,+f.per);if(m=='Teste de Progresso'&&S.on.includes(s))m='';if(S.ins?.on.includes(s)&&s=='2027-05-12')m='';if(S.ins?.off.includes(s)&&!m)m='Retirada pela instrução';if(S.off.includes(s))m='Retirada por você';r.push({s,m})}
+ return r}
+
+/* ---------- conteúdos nas datas ---------- */
+const discAtual=f=>f.disc=='outra'?{n:f.onome||'Disciplina',p:+f.per,esp:f.oesp,src:f.oesp=='MI1'||f.oesp=='MI2'?[f.oesp,'LAM']:[f.oesp],rep:0,l:(f.ocont||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>({t:x,x,b:0}))}:D.disc[+f.disc];
+function distribuir(L,datas,rep){
+ let g=L.map((l,i)=>({ix:[i],b:l.b,j:l.j||0,len:l.k??(l.x||'').length,l}));const M=datas.length,b1=datas.filter(s=>s<'2027-04-15').length,B=[0,b1,M-b1];
+ if(!M||!g.length)return[];if(!g[0].b&&g.length<M)return g.map((x,i)=>({s:datas[i],ix:x.ix}));
+ if(rep&&g.length<M){return datas.map((s,i)=>({s,ix:g[Math.floor(i*g.length/M)].ix}))}
+ while(g.length>M){const ex=b=>g.filter(x=>x.b==b).length-B[b],b=g.some(x=>x.b)?(ex(1)>=ex(2)?1:2):0;let k=-1,best=1e9;
+  for(let i=0;i<g.length-1;i++){if(g[i].b!=b||g[i+1].b!=b)continue;const c=g[i].len+g[i+1].len+(g[i].j&&g[i].j==g[i+1].j&&g[i].ix.length+g[i+1].ix.length==2?-1e5*(g[i].j==9?9:3-g[i].j):0)+(g[i].ix.length+g[i+1].ix.length>2?5000:0);if(c<best){best=c;k=i}}
+  if(k<0){for(let i=0;i<g.length-1;i++){const c=g[i].len+g[i+1].len;if(c<best){best=c;k=i}}}
+  g.splice(k,2,{ix:[...g[k].ix,...g[k+1].ix],b:g[k].b,j:0,len:g[k].len+g[k+1].len})}
+ while(g.length<M){const n1=g.filter(x=>x.b==1).length,b=n1<b1?1:2,pos=b==1?n1:g.length,rv=g.filter(x=>x.ix[0]=='R'&&x.b==b).length;
+  g.splice(pos,0,{ix:['R',b,rv+1],b,len:0})}
+ return datas.map((s,i)=>({s,ix:g[i].ix}))}
+
+const chave=(d,ix)=>d.p+'|'+d.n+'|'+ix.join('+');
+const itemMicro=()=>D.itens.find(i=>i[1]=='MI2'&&/binocular/i.test(i[2]))[0];
+const JUNTO={1:'Microscópio óptico, coloração por hematoxilina-eosina e organização geral dos tecidos',2:'Tecido conjuntivo e tecidos adiposos branco e pardo',9:'Microscópio óptico e localização do tecido nervoso'};
+function base(d,ix){ // ponto de partida, sem IA
+ const rev=ix[0]=='R',ls=rev?d.l.filter(l=>l.b==ix[1]||!l.b):ix.map(i=>d.l[i]);
+ const jt=!rev&&ls.length==2&&ls[0].j&&ls[0].j==ls[1].j&&JUNTO[ls[0].j];
+ const t=jt||(rev?'Revisão integrada dos conteúdos do '+ix[1]+'º bimestre':[...new Set(ls.map(l=>l.t.replace(/\.$/,'')))].join('; '));
+ const o={t,esp:d.esp,it:[],obs:'',x:ls.map(l=>l.t+': '+l.x).join('\n'),ok:false};
+ if(ls.every(l=>l.m)){let m=[...new Set(ls.flatMap(l=>l.m))],s=[...new Set(ls.flatMap(l=>l.s))];if(rev){const v=k=>ls.filter(l=>l.m.includes(k)).length;m=m.sort((a,b)=>v(b)-v(a)||INV[b][3]-INV[a][3]).slice(0,8);s=[]}
+  const c=[...new Map(ls.flatMap(l=>l.c||[]).map(z=>[z[0],z])).values()],lam=/Histologia/.test(d.n);
+  if(lam){o.it=[{id:itemMicro(),q:1},{n:'Lenço de papel para limpeza de lentes',q:1,u:'pacote',c:1}];if(m.includes('HE01'))o.it.push({n:'Óleo de imersão (objetiva de 100x)',q:1,u:'frasco',c:1})}
+  o.it.push(...m.slice(0,10).map(k=>({id:k,q:1})),...(rev?[]:c.map(([n,q,u])=>({n,q,u,c:1}))),...s.map(n=>({n:(lam?'Lâmina: ':'')+n,q:1})));o.ok=true;
+  o.obs=lam?'Um microscópio por grupo de trabalho, ligado e na objetiva de menor aumento. Lâminas separadas por bancada.':ls[0].o||''}
+ return o}
+const est=i=>i.id?(i.q*S.form.grp<=INV[i.id][3]?'ok':'demo'):i.c?'con':'sol';
+const ROT={ok:'Disponível',demo:'Rodízio',con:'Consumo, conferir',sol:'Para solicitar'};
+const nomeItem=(i,esp)=>i.id?INV[i.id][2]+(INV[i.id][1]!='LAM'&&INV[i.id][1]!=esp?' – trazer: '+NOME[INV[i.id][1]]:''):i.n;
+const lamina=i=>i.l||/^l[âa]mina/i.test(i.n||'');
+
+// usa o equivalente que já existe no espaço escolhido; só traz de fora o que falta
+const semAc=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const tipo=n=>/taylor/i.test(n)?'martelo taylor':semAc(n).replace(/\b(clinic[oa]|hospitalar|grande|md buck|inox|azul|adulto 1,70cm|avancado|simulador|p\/|para|de|do|da)\b|[^a-z0-9 ]/g,' ').replace(/\bmacas\b/,'maca').replace(/\s+/g,' ').trim();
+function usarLocal(o){const v=new Set(o.it.map(i=>i.id));for(const i of o.it){if(!i.id||['LAM',o.esp].includes(INV[i.id][1]))continue;const t=tipo(INV[i.id][2]),a=D.itens.find(z=>z[1]==o.esp&&!v.has(z[0])&&tipo(z[2])==t);if(a){v.add(a[0]);i.id=a[0]}}}
+function planejar(){const f=S.form,d=discAtual(f),cal=calendario(f),p=distribuir(d.l,cal.filter(c=>!c.m).map(c=>c.s),d.rep).map(x=>({s:x.s,ix:x.ix,k:chave(d,x.ix)+(S.ins&&(S.ins.espd[x.s]||S.ins.ped.some(p=>p.data==x.s))?'@'+x.s:'')}));
+ for(const x of p)if(!S.mat[x.k]){const o=S.mat[x.k]=base(d,x.ix);if(S.ins){o.esp=S.ins.espd[x.s]||S.ins.esp||o.esp;usarLocal(o)}}S.pl={d:{n:d.n,p:d.p},cal,p}}
+
+/* ---------- IA: só escolhe materiais; o código confere tudo no inventário ---------- */
+async function ia(keys,pedido){
+ const d=discAtual(S.form),src=[...new Set([...d.src,...keys.map(k=>S.mat[k].esp),...keys.flatMap(k=>S.mat[k].it.filter(i=>i.id).map(i=>INV[i.id][1]))])],lista=D.itens.filter(i=>src.includes(i[1])).map(i=>i[0]+'|'+i[2]+'|'+(i[3]==999?'várias':i[3])).join('\n');
+ const pr=`Você prepara protocolos de aula prática de Medicina para o técnico de laboratório. Disciplina: ${d.n}, ${d.p}º período. Bancadas simultâneas: ${S.form.grp}.
+Para cada aula, escolha o espaço e os materiais POR GRUPO DE TRABALHO, coerentes com o conteúdo.
+Regras:
+- Use primeiro o inventário, citando o código exato. Nunca invente código.
+- O que a aula exige e não existe no inventário vai em "solicitar" (peça, modelo, simulador, equipamento ou lâmina). Não peça o que já existe com outro nome.
+- Descartáveis e insumos (luvas, gaze, álcool, fios, seringas) vão em "consumo".
+- No máximo 9 itens por aula, somando tudo. Só o necessário.
+- Não inclua mobiliário nem cadáver, a menos que o conteúdo peça.
+- "obs": uma ou duas frases curtas dizendo como organizar a sala.
+${S.form.obs?'Observação do professor: '+S.form.obs+'\n':''}${pedido?'Pedido do professor: '+pedido+'\nMantenha os materiais atuais de cada aula e mude só o que o pedido exigir. Se o pedido não afetar uma aula, repita os materiais dela.\n':''}Espaços (código = nome): ${src.filter(s=>s!='LAM').map(s=>s+' = '+NOME[s]).join('; ')}
+Inventário (código|nome|quantidade total):
+${lista}
+
+Aulas:
+${keys.map((k,i)=>`[${i}] ${S.mat[k].t}\n${(S.mat[k].x||'').slice(0,1500)}${pedido?'\nMateriais atuais: '+S.mat[k].it.map(i=>i.id?`${i.id} ${INV[i.id][2]} x${i.q}`:`${i.n} x${i.q} (${i.c?'consumo':'solicitar'})`).join('; '):''}`).join('\n\n')}
+
+Responda só com JSON, uma entrada por aula: [{"aula":0,"espaco":"código","itens":[{"id":"código","q":1}],"solicitar":[{"nome":"","q":1,"un":"unidade"}],"consumo":[{"nome":"","q":1,"un":"par"}],"obs":""}]`;
+ const r=await sample.json(pr,{signal:rodando.signal,cache:false});const n=v=>Math.max(1,Math.min(99,parseInt(v)||1)),st=(v,m)=>String(v??'').trim().slice(0,m);
+ for(const a of Array.isArray(r)?r:[]){const k=keys[+a.aula];if(!k)continue;const o=S.mat[k],vis=new Set();
+  const it=(a.itens||[]).filter(i=>INV[i?.id]&&src.includes(INV[i.id][1])&&!vis.has(i.id)&&vis.add(i.id)).map(i=>({id:i.id,q:n(i.q)}));
+  for(const i of a.consumo||[])if(st(i?.nome,1))it.push({n:st(i.nome,120),q:n(i.q),u:st(i.un,14)||'unidade',c:1});
+  for(const i of a.solicitar||[])if(st(i?.nome,1))it.push({n:st(i.nome,120),q:n(i.q),u:st(i.un,14)||'unidade'});
+  if(!it.length)continue;o.it=it;o.ok=true;const fixo=S.ins&&(S.ins.espd[k.split('@')[1]]||S.ins.esp);if(fixo)o.esp=fixo;else if(src.includes(a.espaco)&&a.espaco!='LAM')o.esp=a.espaco;usarLocal(o);o.obs=st(a.obs,320)}}
+/* ---------- instruções do professor: a IA interpreta, o código valida e aplica ---------- */
+const MES=['janeiro','fevereiro','marco','abril','maio','junho','julho'];
+const LUG=[[/enfermaria\s*(ii|2)\b/,'EN2'],[/enfermaria\s*(i|1)\b/,'EN1'],[/centro cirurgico/,'CC'],[/sala de parto/,'SP'],[/microscopia\s*(ii|2)\b/,'MI2'],[/microscopia\s*(i|1)\b/,'MI1'],[/anatomico/,'AN'],[/clinica escola/,'CE'],[/quimica\s*(ii|2)\b/,'Q2'],[/quimica\s*(i|1)\b/,'Q1'],[/dietetica/,'TD'],[/avaliacao fisica/,'AF']];
+function lerLocal(t){const r={fora:[],usar:[],espaco:'',espacos:[],pedidos:[]};
+ for(const bruto of semAc(t).split(/[;\n]+|\.(?!\d)/)){const f=bruto.replace(/\b(mesmo que|embora|ainda que|apesar de)\b[^)]*/,' '),ds=[...f.matchAll(/\b(\d{1,2})\s*(?:\/\s*(\d{1,2})|de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho))/g)].map(m=>`2027-${String(m[2]||MES.indexOf(m[3])+1).padStart(2,'0')}-${m[1].padStart(2,'0')}`);
+  const neg=/\b(nao|sem aula|desconsider\w*|pul(ar|e)|falt\w*|cancel\w*|retir\w*|ausente)\b/.test(f),lug=LUG.map(([x,c])=>[f.search(x),c]).filter(z=>z[0]>=0).sort((a,b)=>a[0]-b[0])[0]?.[1];
+  if(neg&&ds.length&&!lug)r.fora.push(...ds);else if(lug&&!neg){if(ds.length)r.espacos.push(...ds.map(d=>({data:d,espaco:lug})));else r.espaco||=lug}}
+ return r}
+async function lerIA(t){const{cal,p}=S.pl,tt=Object.fromEntries(p.map(x=>[x.s,S.mat[x.k].t]));
+ return sample.json(`Interprete as instruções de um professor para o planejamento das aulas práticas de ${S.pl.d.n}. Não monte protocolos.
+Aulas planejadas (data | dia | conteúdo):
+${cal.map(c=>c.s+' | '+['dom','seg','ter','qua','qui','sex','sáb'][d0(c.s).getDay()]+' | '+(c.m?'SEM AULA: '+c.m:tt[c.s]||'livre')).join('\n')}
+Espaços (código = nome): ${D.esp.map(e=>e[0]+' = '+e[1]).join('; ')}
+
+Instruções do professor:
+<<<${t}>>>
+
+Responda só com JSON:
+{"fora":["AAAA-MM-DD"],"usar":["AAAA-MM-DD"],"espaco":"","espacos":[{"data":"AAAA-MM-DD","espaco":"código"}],"pedidos":[{"data":"","pedido":""}],"nao_entendi":""}
+- fora: datas em que ele não dará aula. Se citar um intervalo ou mês, liste as datas de aula correspondentes. Se citar a aula pelo conteúdo, use a data dela.
+- usar: datas hoje sem aula que ele quer usar.
+- espaco: código do espaço, só se valer para todas as aulas. Equipamento que será transportado não muda o espaço escolhido.
+- espacos: espaço diferente só em certas datas.
+- pedidos: mudanças em materiais ou na organização da sala, com data vazia se valer para todas. Não repita aqui datas nem espaço.
+- nao_entendi: o que não deu para aplicar, em uma frase, ou vazio.`,{signal:rodando.signal,cache:false})}
+function aplicar(r,porIA){const cal=S.pl.cal,arr=v=>Array.isArray(v)?v:[],st=v=>String(v??'').trim(),mot=Object.fromEntries(cal.map(c=>[c.s,c.m])),nota=[],I={off:[],on:[],esp:'',espd:{},ped:[]};
+ for(const s of new Set(arr(r.fora).map(st)))if(s in mot){if(!mot[s])I.off.push(s)}else if(/^2027-\d\d-\d\d$/.test(s))nota.push(dm(s)+' não é dia de aula desta disciplina');
+ for(const s of new Set(arr(r.usar).map(st)))if(mot[s]=='Teste de Progresso')I.on.push(s);else if(mot[s])nota.push(dm(s)+' continua sem aula ('+mot[s]+')');
+ if(NOME[st(r.espaco)])I.esp=st(r.espaco);
+ for(const e of arr(r.espacos))if(NOME[st(e?.espaco)]&&st(e?.data)in mot&&(!mot[st(e.data)]||I.on.includes(st(e.data))))I.espd[st(e.data)]=st(e.espaco);
+ for(const e of arr(r.pedidos))if(st(e?.pedido))I.ped.push({data:st(e.data)in mot?st(e.data):'',pedido:st(e.pedido).slice(0,500)});
+ if(st(r.nao_entendi))nota.push(st(r.nao_entendi).slice(0,300));
+ if(!porIA)nota.push('esta versão reconhece só datas e espaços; ajuste os materiais em cada aula');
+ I.nota=nota;S.ins=I}
+function resumo(){const I=S.ins,el=$('enten');if(!I){el.hidden=true;return}const p=[];
+ if(I.esp)p.push('todas as aulas em '+NOME[I.esp]);const e=Object.entries(I.espd);if(e.length)p.push(e.map(([d,x])=>dm(d)+' em '+NOME[x]).join(', '));
+ if(I.off.length)p.push('sem aula em '+I.off.map(dm).join(', '));if(I.on.length)p.push('aula mantida em '+I.on.map(dm).join(', '));
+ for(const x of I.ped)p.push((x.data?dm(x.data)+': ':'')+x.pedido);
+ el.textContent=(p.length?'Instruções aplicadas: '+p.join('; ')+'.':'Nenhuma instrução foi aplicada.')+(I.nota.length?' Atenção: '+I.nota.join('; ')+'.':'');el.hidden=false}
+async function instruir(){const t=S.form.ins;if(!t)return;rodando=new AbortController;botoes();let r,ok=false,parou=false;
+ if(sample){aviso('Lendo as instruções.');try{r=await lerIA(t);ok=!!r&&typeof r=='object'}catch(e){parou=e?.name=='AbortError'}}
+ if(parou){rodando=null;S.sig='';aviso('Interrompido. As instruções não foram aplicadas.');botoes();return false}
+ if(!ok){r=lerLocal(t);S.sig=''}
+ aplicar(r,ok);limpar();planejar();desenhar();
+ try{const I=S.ins;for(const p of ok?I.ped:[]){let ks=[...new Set(S.pl.p.filter(x=>!p.data||x.s==p.data).map(x=>x.k))];const tot=ks.length;while(ks.length){aviso(`Ajustando materiais: ${tot-ks.length} de ${tot} aulas.`);await ia(ks.splice(0,4),p.pedido);desenhar()}}
+  aviso('Protocolos prontos. Revise antes de baixar.')}
+ catch(e){S.sig='';S.ins.nota.push('o ajuste de materiais não terminou');resumo();aviso(e?.name=='AbortError'?'Interrompido.':erro(e))}
+ rodando=null;botoes();return true}
+const limpar=()=>{const d=discAtual(S.form);for(const k in S.mat)if(k.startsWith(d.p+'|'+d.n+'|'))delete S.mat[k]};
+const erro=e=>({rate_limited:'Limite de uso da IA atingido. Aguarde um pouco e tente de novo.',not_granted:'A IA não foi autorizada. Você pode preencher os materiais à mão.'}[e?.code]||'A IA não respondeu. Tente de novo ou preencha os materiais à mão.');
+async function completar(){let falta=[...new Set(S.pl.p.map(x=>x.k))].filter(k=>!S.mat[k].ok);if(!falta.length)return;
+ if(!sample){aviso('Datas prontas. Abra cada aula e inclua os materiais pela busca do inventário.');return}
+ rodando=new AbortController;const tot=falta.length;botoes();
+ try{while(falta.length){aviso(`Escolhendo materiais: ${tot-falta.length} de ${tot} aulas prontas.`);const q=falta.splice(0,4);await ia(q);desenhar()}
+  const n=S.pl.p.filter(x=>!S.mat[x.k].ok).length;aviso(n?`${n} aula(s) ficaram sem materiais. Abra a aula e use “Refazer com IA”.`:'Materiais prontos. Revise antes de baixar.')}
+ catch(e){aviso(e?.name=='AbortError'?'Interrompido.':erro(e))}rodando=null;botoes()}
+const aviso=t=>{$('aviso').textContent=t},botoes=()=>{$('gerar').textContent=rodando?'Parar':'Gerar protocolos';$('baixar').disabled=!!rodando||!S.pl?.p.length};
+
+/* ---------- tela ---------- */
+function desenhar(){const{d,cal,p}=S.pl,at=Object.fromEntries(p.map((x,i)=>[x.s,i]));
+ $('tit').textContent=d.n;const rep=new Set(p.map(x=>x.k)).size,fora=cal.filter(c=>c.m).length;
+ $('res').textContent=p.length?`${p.length} práticas de ${dm(p[0].s)} a ${dm(p.at(-1).s)}${fora?`, ${fora} data(s) sem aula`:''}${rep<p.length?'. Conteúdo repetido para o rodízio de grupos':''}`:'Nenhuma data disponível. Confira o início das aulas e os conteúdos.';
+ $('dias').innerHTML=cal.map(c=>c.m?`<div class="no"><b>${dm(c.s)}</b>${esc(c.m)}${/Teste|você|instrução/.test(c.m)?`<button data-on="${c.s}" style="min-height:44px;padding:4px 8px;margin-top:4px">Usar</button>`:''}</div>`:at[c.s]==null?`<div class="no" style="text-decoration:none"><b style="text-decoration:none">${dm(c.s)}</b>Sem conteúdo</div>`:`<a href="#aula-${at[c.s]+1}" data-ir="${at[c.s]}"><b>${dm(c.s)}</b>${esc(cur(S.mat[p[at[c.s]].k].t))}</a>`).join('');
+ $('prot').innerHTML=p.map((x,i)=>{const o=S.mat[x.k],ns=o.it.filter(z=>est(z)=='sol').length;return`<details id="aula-${i+1}" data-i="${i}" ${abrir[x.s]?'open':''}><summary><b>${dm(x.s)}</b><span>${esc(o.t)}<small>Aula ${i+1}, ${esc(NOME[o.esp])}</small></span><span class="chip ${ns?'sol':''}">${!o.it.length?'Sem materiais':ns?ns+' para solicitar':o.it.length+' itens'}</span></summary>${abrir[x.s]?editor(x,i):''}</details>`}).join('');
+ pedidos();resumo();botoes()}
+function editor(x,i){const o=S.mat[x.k];return`<div class="ed"><div class="two"><label>Título da atividade<input id="t${i}" data-c="t" value="${esc(o.t)}"></label><label>Espaço da aula<select id="e${i}" data-c="esp">${D.esp.map(e=>`<option value="${e[0]}" ${e[0]==o.esp?'selected':''}>${esc(e[1])}</option>`).join('')}</select></label></div>
+<div>${o.it.map((z,j)=>{const s=est(z);return`<div class="it"><input id="q${i}-${j}" data-q="${j}" type="number" min="1" max="99" value="${z.q}" aria-label="Quantidade por grupo"><span>${esc(nomeItem(z,o.esp))}${z.id&&INV[z.id][3]<999?` <small style="color:var(--mut)">(${INV[z.id][3]} no total)</small>`:''}</span><span class="chip ${s=='sol'?'sol':''}">${ROT[s]}</span><button data-x="${j}" aria-label="Remover item">×</button></div>`}).join('')}
+<div class="add"><input id="a${i}" list="inv" placeholder="Incluir item do inventário ou outro material" aria-label="Incluir item"><button data-add>Incluir</button></div></div>
+<label>Organização da sala<textarea id="o${i}" data-c="obs" rows="2">${esc(o.obs)}</textarea></label>
+<div class="add" ${sample?'':'hidden'}><input id="p${i}" placeholder="Pedido para a IA, por exemplo: incluir peças orgânicas" aria-label="Pedido para a IA"><button data-ia ${rodando?'disabled':''}>Refazer com IA</button></div>
+<div class="acts"><button data-off>Sem aula nesta data</button></div></div>`}
+function pedidos(){const m=new Map;for(const x of S.pl.p)for(const z of S.mat[x.k].it)if(est(z)=='sol')m.set(z.n,[...(m.get(z.n)||[]),dm(x.s)]);
+ $('sol').hidden=!m.size;$('solt').textContent=`${m.size} ${m.size==1?'item':'itens'} para solicitar`;$('soll').innerHTML=[...m].map(([n,d])=>`<li>${esc(n)}<small>${d.join(', ')}</small></li>`).join('');S_ped=[...m].map(([n,d])=>`${n} (${d.join(', ')})`).join('\n')}
+let S_ped='';
+
+/* ---------- Word ---------- */
+let MOD;async function word(){MOD??=await(await fetch('modelo.json')).json();const f=S.form,{d,p}=S.pl,HL='<w:highlight w:val="yellow"/>';
+ const put=(t,o)=>t.replace(/\{\{(\w+)\}\}/g,(m,k)=>k in o?esc(o[k]):m);
+ const corpo=p.map((x,i)=>{const o=S.mat[x.k],v={CURSO:'Medicina',TIT:`${d.n} / Aula prática nº ${String(i+1).padStart(2,'0')} / ${o.t}`,DOC:f.doc,NAL:f.alu,DATA:br(x.s),HORA:f.hora,ISO:x.s,SDT:743370000+i};
+  const it=[...o.it].sort((a,b)=>(est(a)=='sol')-(est(b)=='sol'));
+  const rows=it.map(z=>{const s=est(z);return put(s=='sol'?MOD.rowb:MOD.row,{Q:z.q,D:nomeItem(z,o.esp)+(s=='demo'?' – demonstração':s=='sol'?(lamina(z)?' – LÂMINAS PARA SOLICITAR':' – PARA SOLICITAR'):''),U:z.u||'unidade'})}).join('')+MOD.blank.repeat(Math.max(0,6-it.length));
+  const ob=['Espaço da aula: '+NOME[o.esp]+'.'];if(f.obs)ob.push(f.obs);if(o.obs)ob.push(o.obs);
+  if(it.some(z=>est(z)=='demo'))ob.push('Itens com “demonstração”: bancada única, em rodízio.');
+  if(it.some(z=>est(z)=='sol'))ob.push('Itens PARA SOLICITAR: não constam no inventário. Se não chegarem, deixar projetor pronto para imagens.');
+  let b=MOD.block.replace('<!--ROWS-->',()=>rows).replace('<!--OBS-->',()=>ob.map(t=>put(MOD.obs,{O:t})).join('')).replace('<!--PB-->',i?'<w:pageBreakBefore/>':'');
+  for(const k of['CURSO','TIT','DOC','NAL','DATA','HORA']){b=b.replace(`<!--HL_${k}-->`,v[k]?'':HL);if(!v[k])v[k]='[PREENCHER]'}
+  return put(b,v)}).join('');
+ const z=new JSZip;z.file('[Content_Types].xml',MOD.parts['[Content_Types].xml']);for(const k in MOD.parts)if(k!='[Content_Types].xml')z.file(k,MOD.parts[k],{createFolders:false});for(const k in MOD.imgs)z.file(k,MOD.imgs[k],{base64:true,createFolders:false});
+ z.file('word/document.xml',MOD.head+corpo+MOD.tail,{createFolders:false});
+ return z.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
+async function baixar(){$('baixar').disabled=true;try{const b=await word(),nome=`Protocolos de Prática - ${S.pl.d.n.replace(/[^\p{L}\d ._-]+/gu,'-')} - Medicina 2027-1.docx`;
+  const dl=window.claude?.use?await window.claude.use('downloads'):null;
+  if(dl){await dl.save({filename:nome,data:b});aviso('Word gerado. Revise antes de enviar.')}
+  else if(window.claude?.use)aviso('O download não está liberado para a sua conta nesta página. Peça ao responsável o acesso de comentarista.');
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;a.click();aviso('Word gerado. Revise antes de enviar.')}}
+ catch(e){aviso(e?.code=='declined'?'Download cancelado.':e?.code=='host_unavailable'?'Este aplicativo não salva arquivos. Abra a página no navegador do computador.':'Não foi possível gerar o Word. Tente de novo.')}botoes()}
+
+/* ---------- eventos ---------- */
+function listaDisc(v){const p=+$('per').value;$('disc').innerHTML=D.disc.map((d,i)=>d.p==p?`<option value="${i}">${esc(d.n)}</option>`:'').join('')+'<option value="outra">Outra disciplina (digitar conteúdos)</option>';if(v!=null&&[...$('disc').options].some(o=>o.value==v))$('disc').value=v;$('outra').hidden=$('disc').value!='outra';$('outra').style.display=$('disc').value=='outra'?'grid':'none'}
+const ler=()=>{const f=Object.fromEntries(CAMPOS.map(c=>[c,$(c).value.trim()]));f.freq=+f.freq;f.grp=Math.max(1,+f.grp||6);return f};
+const guardar=()=>{try{localStorage.setItem('protocolos-prof',JSON.stringify({doc:$('doc').value,alu:$('alu').value,hora:$('hora').value}))}catch{}};
+const cur=t=>t.length>52?t.slice(0,52).replace(/\s\S*$/,'')+'…':t;
+const pintar=()=>{desenhar()};
+$('per').onchange=()=>{listaDisc();$('disc').onchange();const p=$('per').value;$('ini').value=p==1?'2027-01-27':'2027-02-01'};
+$('disc').onchange=()=>{listaDisc($('disc').value);const d=D.disc[+$('disc').value];if(d)$('freq').value=d.freq};
+$('f').onsubmit=async e=>{e.preventDefault();if(rodando){rodando.abort();return}const f=ler();
+ if(!f.ini||f.ini<'2027-01-27'||f.ini>FIM){$('msg').textContent='Informe uma data de início entre 27/01 e 17/06/2027.';$('ini').focus();return}
+ if(f.disc=='outra'&&(!f.onome||!f.ocont)){$('msg').textContent='Informe o nome da disciplina e os conteúdos.';$(f.onome?'ocont':'onome').focus();return}
+ $('msg').textContent='';if(S.form&&(S.form.disc!=f.disc||S.form.per!=f.per||S.form.dia!=f.dia||S.form.obs!=f.obs&&S.form.disc==f.disc)){S.off=[];S.on=[]}
+ if(S.form&&(S.form.obs!=f.obs||f.disc=='outra'))for(const k in S.mat)if(!D.disc.some(d=>k.startsWith(d.p+'|'+d.n+'|')&&d.l[0].m))delete S.mat[k];
+ const sig=JSON.stringify([f.per,f.disc,f.dia,f.freq,f.ini,f.ins,f.onome,f.ocont]),novo=sig!=S.sig,tinha=S.ins;S.form=f;if(novo){S.ins=null;if(f.ins||tinha)limpar()}S.sig=sig;abrir={};guardar();planejar();aviso('');pintar();$('datas').scrollIntoView({block:'start'});if(novo&&f.ins&&await instruir()===false)return;await completar()};
+const alvo=e=>{const de=e.target.closest('details');return de&&S.pl.p[+de.dataset.i]};
+$('prot').addEventListener('toggle',e=>{const x=alvo(e);if(!x)return;const de=e.target;abrir[x.s]=de.open;if(de.open&&!de.querySelector('.ed'))de.insertAdjacentHTML('beforeend',editor(x,+de.dataset.i))},true);
+$('prot').addEventListener('change',e=>{const x=alvo(e);if(!x)return;const o=S.mat[x.k],t=e.target;if(t.dataset.c)o[t.dataset.c]=t.value.trim()||(t.dataset.c=='obs'?'':o[t.dataset.c]),t.dataset.c=='esp'&&usarLocal(o);else if(t.dataset.q)o.it[+t.dataset.q].q=Math.max(1,Math.min(99,+t.value||1));else return;setTimeout(pintar)});
+$('prot').addEventListener('click',async e=>{const b=e.target.closest('button'),x=alvo(e);if(!b||!x)return;const o=S.mat[x.k],i=b.closest('details').dataset.i;
+ if(b.dataset.x){o.it.splice(+b.dataset.x,1)}
+ else if('add'in b.dataset){const v=$('a'+i).value.trim();if(!v)return;const a=D.itens.find(z=>rot(z)==v);o.it.push(a?{id:a[0],q:1}:{n:v,q:1,u:'unidade'});o.ok=true}
+ else if('off'in b.dataset){S.off.push(x.s);S.on=S.on.filter(s=>s!=x.s);planejar();pintar();completar();return}
+ else if('ia'in b.dataset){if(rodando)return;const ped=$('p'+i).value.trim();rodando=new AbortController;botoes();b.disabled=true;aviso('Refazendo a aula de '+dm(x.s)+'.');try{await ia([x.k],ped||'Sugira os materiais de novo.');aviso('Aula de '+dm(x.s)+' refeita. Confira os itens.')}catch(er){aviso(er?.name=='AbortError'?'Interrompido.':erro(er))}rodando=null}
+ else return;pintar()});
+$('prot').addEventListener('keydown',e=>{if(e.key=='Enter'&&/^[ap]\d/.test(e.target.id)){e.preventDefault();e.target.nextElementSibling.click()}});
+$('dias').addEventListener('click',e=>{const b=e.target.closest('[data-on]'),a=e.target.closest('[data-ir]');
+ if(b){const s=b.dataset.on;S.off=S.off.filter(z=>z!=s);if(S.ins)S.ins.off=S.ins.off.filter(z=>z!=s);if(s=='2027-05-12'&&!S.on.includes(s))S.on.push(s);planejar();pintar();completar()}
+ if(a){e.preventDefault();const de=$('aula-'+(+a.dataset.ir+1));de.open=true;de.scrollIntoView({block:'start'})}});
+$('baixar').onclick=baixar;$('copiar').onclick=()=>navigator.clipboard.writeText(S_ped).then(()=>aviso('Lista copiada.'),()=>aviso('O navegador não permitiu copiar.'));
+const rot=z=>z[2]+' ['+z[0]+']';
+
+/* ---------- início ---------- */
+async function boot(salvo){
+ try{D=await(await fetch('dados.json')).json()}catch{$('msg').textContent='Não foi possível carregar os dados. Recarregue a página.';return}
+ for(const i of D.itens)INV[i[0]]=i;for(const e of D.esp)NOME[e[0]]=e[1];
+ $('oesp').innerHTML=D.esp.map(e=>`<option value="${e[0]}">${esc(e[1])}</option>`).join('');$('inv').innerHTML=D.itens.map(z=>`<option value="${esc(rot(z))}">`).join('');
+ let m={};try{m=JSON.parse(localStorage.getItem('protocolos-prof'))||{}}catch{}
+ const h=D.disc.findIndex(d=>d.n=='Histologia I'),f=salvo?.campos||{per:'1',disc:String(h),freq:1,dia:'3',ini:'2027-01-27',hora:m.hora||'',doc:m.doc||'',alu:m.alu||'',grp:6};
+ $('per').value=f.per;listaDisc(f.disc);for(const c of CAMPOS)if(c!='per'&&c!='disc'&&f[c]!=null)$(c).value=f[c];
+ if(salvo?.S?.pl)S={ins:null,sig:'',...salvo.S};else{S.form=ler();planejar();aviso('Exemplo com Histologia I. Preencha seus dados e gere os seus.')}
+ pintar();sample=window.claude?.use?await window.claude.use('sample'):null;if(sample)pintar()}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,campos:D?Object.fromEntries(CAMPOS.map(c=>[c,$(c).value])):null}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+window.__t={lerLocal,word,S:()=>S,sim:s=>{sample=s;pintar()}};
+</script></body></html>
